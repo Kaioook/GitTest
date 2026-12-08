@@ -5,6 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F9FBE7"
     tools:context=".MainActivity">
 
     <TextView
@@ -25,9 +26,11 @@
         android:layout_width="190dp"
         android:layout_height="80dp"
         android:layout_marginTop="180dp"
+        android:backgroundTint="#43A047"
         android:text="Rozpocznij"
-        android:textColorLink="#FDFFFC"
+        android:textColor="#FFFFFF"
         android:textSize="20sp"
+        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textViewTitle" />

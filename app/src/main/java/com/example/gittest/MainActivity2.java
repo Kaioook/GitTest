@@ -12,25 +12,26 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity2 extends AppCompatActivity {
 
-    private MeasurementAdapter measurementAdapter;
+    // Deklaracja pól widoków oraz stanu podlewania
     private TextView txtLatestValue;
+    private TextView txtSingleDate;
     private TextView textViewStatus;
     private View viewStatusDot;
-    private boolean isPodlewanieWlaczone = true;
+    private boolean isPodlewanieWlaczone = true; // Domyślnie włączone
 
-    // Interwały w minutach: [1, 2, 5, 10, 15, 30, 60]
-    private final int[] intervals = {1, 2, 5, 10, 15, 30, 60};
-    private int currentIntervalIndex = 2; // Domyślnie 5 minut
+    // Dostępne interwały odświeżania w sekundach: [5s, 10s, 15s, 30s, 1m, 2m, 5m, 10m]
+    private final int[] intervalSeconds = {5, 10, 15, 30, 60, 120, 300, 600};
+    private int currentIntervalIndex = 3; // Domyślnie 30 sekund (indeks 3 w tablicy)
     private TextView txtIntervalValue;
 
+    // Stałe do zapisu stanu w pamięci trwałej (SharedPreferences)
     private static final String PREFS_NAME = "AppPrefs";
     private static final String KEY_PODLEWANIE = "podlewanie_status";
     private static final String KEY_INTERVAL_INDEX = "interval_index";
@@ -38,16 +39,24 @@ public class MainActivity2 extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Włączenie trybu edge-to-edge (wyświetlanie pod paskami systemowymi)
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main2);
+
+        // Obsługa wcięć systemowych (pasek statusu i nawigacji)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        // Inicjalizacja dolnego paska nawigacji między stronami
         NavigationHelper.setupNavigation(this);
 
+        // Powiązanie zmiennych z elementami graficznymi z pliku XML
         txtLatestValue = findViewById(R.id.txtLatestValue);
+        txtSingleDate = findViewById(R.id.txtSingleDate);
         textViewStatus = findViewById(R.id.textViewStatus);
         viewStatusDot = findViewById(R.id.viewStatusDot);
         Button buttonOnOff = findViewById(R.id.buttonOnOff);
@@ -57,40 +66,35 @@ public class MainActivity2 extends AppCompatActivity {
         Button btnIncreaseInterval = findViewById(R.id.btnIncreaseInterval);
         Button btnConfirmInterval = findViewById(R.id.btnConfirmInterval);
 
-        // Odczyt zapisanego stanu
+        // Odczyt zapisanego wcześniej stanu z pamięci telefonu (SharedPreferences)
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         isPodlewanieWlaczone = prefs.getBoolean(KEY_PODLEWANIE, true);
-        currentIntervalIndex = prefs.getInt(KEY_INTERVAL_INDEX, 2);
+        currentIntervalIndex = prefs.getInt(KEY_INTERVAL_INDEX, 3);
+
+        // Odświeżenie wyglądu interfejsu zgodnie z wczytanym stanem
         updateStatusUI();
         updateIntervalText();
 
-        RecyclerView recyclerViewMeasurements = findViewById(R.id.recyclerViewMeasurements);
-        recyclerViewMeasurements.setLayoutManager(new LinearLayoutManager(this));
-        measurementAdapter = new MeasurementAdapter();
-        recyclerViewMeasurements.setAdapter(measurementAdapter);
-
-        // Przykładowe dane pomiarów
-        List<Measurement> measurements = new ArrayList<>();
+        // Generowanie i wyświetlanie najnowszego pomiaru z dokładnym czasem (sekundy)
         long currentTime = System.currentTimeMillis();
-        measurements.add(new Measurement(currentTime, 65.5));
-        measurements.add(new Measurement(currentTime - 3600000, 64.2));
-        measurements.add(new Measurement(currentTime - 7200000, 63.8));
-        measurements.add(new Measurement(currentTime - 10800000, 66.0));
+        SimpleDateFormat formatter = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.getDefault());
+        String dateStr = formatter.format(new Date(currentTime));
+        double humidityValue = 65.5;
 
-        measurementAdapter.updateData(measurements);
+        txtSingleDate.setText(dateStr);
+        txtLatestValue.setText("Wilgotność: " + humidityValue + " %");
 
-        if (!measurements.isEmpty()) {
-            txtLatestValue.setText("Wilgotność: " + measurements.get(0).getValue() + " %");
-        }
+        // --- OBSŁUGA PRZYCISKÓW ---
 
-        // Obsługa przycisku Włącz/Wyłącz
+        // 1. Przycisk Włącz/Wyłącz podlewanie
         buttonOnOff.setOnClickListener(v -> {
-            isPodlewanieWlaczone = !isPodlewanieWlaczone;
+            isPodlewanieWlaczone = !isPodlewanieWlaczone; // Odwrócenie stanu (wł <-> wył)
+            // Zapis nowego stanu w pamięci trwałej
             prefs.edit().putBoolean(KEY_PODLEWANIE, isPodlewanieWlaczone).apply();
-            updateStatusUI();
+            updateStatusUI(); // Zmiana napisu i koloru kropki
         });
 
-        // Obsługa przycisku zmniejszania interwału (-)
+        // 2. Przycisk zmniejszania interwału (-)
         btnDecreaseInterval.setOnClickListener(v -> {
             if (currentIntervalIndex > 0) {
                 currentIntervalIndex--;
@@ -98,22 +102,27 @@ public class MainActivity2 extends AppCompatActivity {
             }
         });
 
-        // Obsługa przycisku zwiększania interwału (+)
+        // 3. Przycisk zwiększania interwału (+)
         btnIncreaseInterval.setOnClickListener(v -> {
-            if (currentIntervalIndex < intervals.length - 1) {
+            if (currentIntervalIndex < intervalSeconds.length - 1) {
                 currentIntervalIndex++;
                 updateIntervalText();
             }
         });
 
-        // Obsługa przycisku potwierdzenia interwału
+        // 4. Przycisk potwierdzenia wybranej częstotliwości
         btnConfirmInterval.setOnClickListener(v -> {
+            // Zapis wybranego indeksu interwału w pamięci
             prefs.edit().putInt(KEY_INTERVAL_INDEX, currentIntervalIndex).apply();
-            int minutes = intervals[currentIntervalIndex];
-            Toast.makeText(this, "Zapisano częstotliwość: " + minutes + " min", Toast.LENGTH_SHORT).show();
+            int seconds = intervalSeconds[currentIntervalIndex];
+            String msg = seconds < 60 ? seconds + " sekund" : (seconds / 60) + " min";
+            Toast.makeText(this, "Zapisano częstotliwość: " + msg, Toast.LENGTH_SHORT).show();
         });
     }
 
+    /**
+     * Aktualizuje tekst statusu ("wł" / "wył") oraz kolor kropki (zielona / czerwona)
+     */
     private void updateStatusUI() {
         if (isPodlewanieWlaczone) {
             textViewStatus.setText("wł");
@@ -124,9 +133,24 @@ public class MainActivity2 extends AppCompatActivity {
         }
     }
 
+    /**
+     * Odświeża tekst wyświetlany na środku selektora interwału (np. "5 sekund", "1 minuta")
+     */
     private void updateIntervalText() {
-        int minutes = intervals[currentIntervalIndex];
-        String text = minutes == 1 ? "1 minuta" : (minutes < 5 ? minutes + " minuty" : minutes + " minut");
+        int seconds = intervalSeconds[currentIntervalIndex];
+        String text;
+        if (seconds < 60) {
+            text = seconds + " sekund";
+        } else {
+            int minutes = seconds / 60;
+            if (minutes == 1) {
+                text = "1 minuta";
+            } else if (minutes < 5) {
+                text = minutes + " minuty";
+            } else {
+                text = minutes + " minut";
+            }
+        }
         txtIntervalValue.setText(text);
     }
 }
