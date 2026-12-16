@@ -1,6 +1,7 @@
 package com.example.gittest;
 
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -26,7 +27,7 @@ public class MainActivity2 extends AppCompatActivity {
     private View viewStatusDot;
     private boolean isPodlewanieWlaczone = true; // Domyślnie włączone
 
-    // Dostępne interwały odświeżania w sekundach: [5s, 10s, 15s, 30s, 1m, 2m, 5m, 10m]
+    // Dostępne interwały odświeżania w sekundach: [5s, 10s, 30s, 1m, 2m, 5m, 10m]
     private final int[] intervalSeconds = {5, 10, 15, 30, 60, 120, 300, 600};
     private int currentIntervalIndex = 3; // Domyślnie 30 sekund (indeks 3 w tablicy)
     private TextView txtIntervalValue;
@@ -114,6 +115,8 @@ public class MainActivity2 extends AppCompatActivity {
         btnConfirmInterval.setOnClickListener(v -> {
             // Zapis wybranego indeksu interwału w pamięci
             prefs.edit().putInt(KEY_INTERVAL_INDEX, currentIntervalIndex).apply();
+            updateIntervalText(); // Odświeża kolor tekstu na zielony po zatwierdzeniu
+
             int seconds = intervalSeconds[currentIntervalIndex];
             String msg = seconds < 60 ? seconds + " sekund" : (seconds / 60) + " min";
             Toast.makeText(this, "Zapisano częstotliwość: " + msg, Toast.LENGTH_SHORT).show();
@@ -134,7 +137,8 @@ public class MainActivity2 extends AppCompatActivity {
     }
 
     /**
-     * Odświeża tekst wyświetlany na środku selektora interwału (np. "5 sekund", "1 minuta")
+     * Odświeża tekst wyświetlany na środku selektora interwału oraz jego kolor
+     * (zielony, gdy odpowiada aktualnie zatwierdzonej częstotliwości, lub czarny, gdy został zmieniony lecz niezatwierdzony).
      */
     private void updateIntervalText() {
         int seconds = intervalSeconds[currentIntervalIndex];
@@ -152,5 +156,17 @@ public class MainActivity2 extends AppCompatActivity {
             }
         }
         txtIntervalValue.setText(text);
+
+        // Sprawdzenie, czy aktualnie wybrane na ekranie to to samo, co zapisane w pamięci
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        int confirmedIndex = prefs.getInt(KEY_INTERVAL_INDEX, 3);
+
+        if (currentIntervalIndex == confirmedIndex) {
+            // Zielony kolor (taki jak w napisie Wilgotność: #2E7D32)
+            txtIntervalValue.setTextColor(Color.parseColor("#2E7D32"));
+        } else {
+            // Kolor ciemny/czarny dla niezatwierdzonych zmian
+            txtIntervalValue.setTextColor(Color.parseColor("#000000"));
+        }
     }
 }
