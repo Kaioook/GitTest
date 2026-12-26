@@ -23,8 +23,8 @@
 
     <LinearLayout
         android:id="@+id/bottomNavigation"
-        android:layout_width="0dp"
-        android:layout_height="62dp"
+        android:layout_width="382dp"
+        android:layout_height="74dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
@@ -34,49 +34,40 @@
         app:layout_constraintStart_toStartOf="parent">
 
         <Button
-            android:id="@+id/buttonStrona1"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:backgroundTint="#43A047"
-            android:text="1"
-            android:textColor="#FFFFFF" />
-
-        <Button
             android:id="@+id/buttonStrona2"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:backgroundTint="#43A047"
-            android:text="2"
-            android:textColor="#FFFFFF" />
+            android:drawableTop="@drawable/plant"
+            android:padding="10dp" />
 
         <Button
             android:id="@+id/buttonStrona3"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:backgroundTint="#43A047"
-            android:text="3"
-            android:textColor="#FFFFFF" />
+            android:drawableTop="@drawable/book"
+            android:padding="10dp" />
 
         <Button
             android:id="@+id/buttonStrona4"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:backgroundTint="#43A047"
-            android:text="4"
-            android:textColor="#FFFFFF" />
+            android:drawableTop="@drawable/percent"
+            android:padding="10dp" />
 
         <Button
             android:id="@+id/buttonStrona5"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:backgroundTint="#43A047"
-            android:text="5"
-            android:textColor="#FFFFFF" />
+            android:drawableTop="@drawable/creators"
+            android:padding="10dp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

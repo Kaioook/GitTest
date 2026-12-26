@@ -6,21 +6,11 @@ import android.widget.Button;
 
 public class NavigationHelper {
     public static void setupNavigation(Activity activity) {
-        Button btn1 = activity.findViewById(R.id.buttonStrona1);
         Button btn2 = activity.findViewById(R.id.buttonStrona2);
         Button btn3 = activity.findViewById(R.id.buttonStrona3);
         Button btn4 = activity.findViewById(R.id.buttonStrona4);
         Button btn5 = activity.findViewById(R.id.buttonStrona5);
 
-        if (btn1 != null) {
-            btn1.setOnClickListener(v -> {
-                if (!(activity instanceof MainActivity)) {
-                    Intent intent = new Intent(activity, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    activity.startActivity(intent);
-                }
-            });
-        }
         if (btn2 != null) {
             btn2.setOnClickListener(v -> {
                 if (!(activity instanceof MainActivity2)) {

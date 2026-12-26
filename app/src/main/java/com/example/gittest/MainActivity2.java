@@ -129,10 +129,10 @@ public class MainActivity2 extends AppCompatActivity {
     private void updateStatusUI() {
         if (isPodlewanieWlaczone) {
             textViewStatus.setText("wł");
-            viewStatusDot.setBackgroundResource(R.drawable.bg_dot_green);
+            viewStatusDot.setBackgroundResource(R.drawable.dot_green);
         } else {
             textViewStatus.setText("wył");
-            viewStatusDot.setBackgroundResource(R.drawable.bg_dot_red);
+            viewStatusDot.setBackgroundResource(R.drawable.dot_red);
         }
     }
 
