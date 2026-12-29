@@ -1,5 +1,11 @@
 package com.example.gittest;
 
+import android.os.Handler;
+import android.os.Looper;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -14,10 +20,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
-
 public class MainActivity2 extends AppCompatActivity {
 
     // Deklaracja pól widoków oraz stanu podlewania
@@ -26,6 +28,12 @@ public class MainActivity2 extends AppCompatActivity {
     private TextView textViewStatus;
     private View viewStatusDot;
     private boolean isPodlewanieWlaczone = true; // Domyślnie włączone
+
+    //Wstawić adres IP Recivera
+    private static final String ESP32_ADDRESS = "http://192.168.4.1";
+
+    private final Handler refreshHandler =
+            new Handler(Looper.getMainLooper());
 
     // Dostępne interwały odświeżania w sekundach: [5s, 10s, 30s, 1m, 2m, 5m, 10m]
     private final int[] intervalSeconds = {5, 10, 15, 30, 60, 120, 300, 600};
@@ -36,6 +44,15 @@ public class MainActivity2 extends AppCompatActivity {
     private static final String PREFS_NAME = "AppPrefs";
     private static final String KEY_PODLEWANIE = "podlewanie_status";
     private static final String KEY_INTERVAL_INDEX = "interval_index";
+
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            pobierzStatusESP32();
+
+            refreshHandler.postDelayed(this, 5000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -123,6 +140,19 @@ public class MainActivity2 extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        refreshHandler.removeCallbacks(refreshRunnable);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshHandler.removeCallbacks(refreshRunnable);
+        refreshHandler.post(refreshRunnable);
+    }
+
     /**
      * Aktualizuje tekst statusu ("wł" / "wył") oraz kolor kropki (zielona / czerwona)
      */
@@ -168,5 +198,46 @@ public class MainActivity2 extends AppCompatActivity {
             // Kolor ciemny/czarny dla niezatwierdzonych zmian
             txtIntervalValue.setTextColor(Color.parseColor("#000000"));
         }
+    }
+
+    private void pobierzStatusESP32() {
+
+        Esp32Client.getStatus(ESP32_ADDRESS, new Esp32Client.StatusCallback() {
+
+            @Override
+            public void onSuccess(Esp32Client.StatusData data) {
+
+                // Aktualna wilgotność
+                txtLatestValue.setText(data.humidity + "%");
+
+                // Data i godzina ostatniego pomiaru
+                Date date = new Date(data.timestamp * 1000L);
+
+                SimpleDateFormat format =
+                        new SimpleDateFormat(
+                                "dd.MM.yyyy HH:mm:ss",
+                                Locale.getDefault()
+                        );
+
+                txtSingleDate.setText(format.format(date));
+
+                // Status podlewania
+                if (data.watering) {
+                    textViewStatus.setText("Podlewanie aktywne");
+                } else {
+                    textViewStatus.setText("Podlewanie wyłączone");
+                }
+
+                // Aktualizacja wyświetlanego interwału
+                txtIntervalValue.setText(
+                        data.intervalSeconds + " sekund"
+                );
+            }
+
+            @Override
+            public void onError(String message) {
+                textViewStatus.setText("Brak połączenia z ESP32");
+            }
+        });
     }
 }
