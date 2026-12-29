@@ -3,6 +3,7 @@ package com.example.gittest;
 
 import android.os.Bundle;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -30,34 +31,6 @@ public class MainActivity4 extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main4);
 
-        RecyclerView recyclerDays = findViewById(R.id.recyclerDays);
-
-        txtWilgMax = findViewById(R.id.txtWilgMax);
-        txtWilgMin = findViewById(R.id.txtWilgMin);
-        txtWilgAvg = findViewById(R.id.txtWilgAvg);
-        txtCzasPodlewania = findViewById(R.id.txtCzasPodlewania);
-        txtZuzycieWody = findViewById(R.id.txtZuzycieWody);
-
-        // Generowanie przykładowych statystyk z 14 dni
-        List<DailyStatistics> statistics =
-                EmulatorStatystyk.generateStatistics();
-
-        // Ustawienie adaptera
-        DayAdapter adapter = new DayAdapter(
-                statistics,
-                day -> displayStatistics(day)
-        );
-
-        // Pozioma lista dni
-        recyclerDays.setLayoutManager(
-                new LinearLayoutManager(this)
-        );
-
-        recyclerDays.setAdapter(adapter);
-
-        // Wyświetlenie statystyk pierwszego dnia
-        displayStatistics(statistics.get(0));
-
         // Obsługa marginesów systemowych
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main),
@@ -77,6 +50,47 @@ public class MainActivity4 extends AppCompatActivity {
                 }
         );
 
+        // Inicjalizacja pól tekstowych
+        txtWilgMax = findViewById(R.id.txtWilgMax);
+        txtWilgMin = findViewById(R.id.txtWilgMin);
+        txtWilgAvg = findViewById(R.id.txtWilgAvg);
+        txtCzasPodlewania = findViewById(R.id.txtCzasPodlewania);
+        txtZuzycieWody = findViewById(R.id.txtZuzycieWody);
+
+        // Inicjalizacja listy dni
+        RecyclerView recyclerDays = findViewById(R.id.recyclerDays);
+
+        // Lista pionowa
+        recyclerDays.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
+
+        // Przykładowe statystyki
+        List<DailyStatistics> statistics =
+                EmulatorStatystyk.generateStatistics();
+
+        if (statistics == null || statistics.isEmpty()) {
+            Toast.makeText(
+                    this,
+                    "Brak dostępnych statystyk",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        // Adapter listy dni
+        DayAdapter adapter = new DayAdapter(
+                statistics,
+                day -> displayStatistics(day)
+        );
+
+        recyclerDays.setAdapter(adapter);
+
+        // Wyświetlenie statystyk pierwszego dnia
+        displayStatistics(statistics.get(0));
+
+        // Nawigacja między ekranami
         NavigationHelper.setupNavigation(this);
     }
 
@@ -85,19 +99,31 @@ public class MainActivity4 extends AppCompatActivity {
 
         txtWilgMax.setText(
                 "Wilgotność maksymalna: "
-                        + String.format(Locale.getDefault(), "%.1f", day.getWilgMax())
+                        + String.format(
+                        Locale.getDefault(),
+                        "%.1f",
+                        day.getWilgMax()
+                )
                         + " %"
         );
 
         txtWilgMin.setText(
                 "Wilgotność minimalna: "
-                        + String.format(Locale.getDefault(), "%.1f", day.getWilgMin())
+                        + String.format(
+                        Locale.getDefault(),
+                        "%.1f",
+                        day.getWilgMin()
+                )
                         + " %"
         );
 
         txtWilgAvg.setText(
                 "Średnia wilgotność: "
-                        + String.format(Locale.getDefault(), "%.1f", day.getWilgAvg())
+                        + String.format(
+                        Locale.getDefault(),
+                        "%.1f",
+                        day.getWilgAvg()
+                )
                         + " %"
         );
 
@@ -109,7 +135,11 @@ public class MainActivity4 extends AppCompatActivity {
 
         txtZuzycieWody.setText(
                 "Zużyta woda: "
-                        + String.format(Locale.getDefault(), "%.2f", day.getZuzycieWody())
+                        + String.format(
+                        Locale.getDefault(),
+                        "%.2f",
+                        day.getZuzycieWody()
+                )
                         + " l"
         );
     }
