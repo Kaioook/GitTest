@@ -93,7 +93,7 @@ public class MainActivity2 extends AppCompatActivity {
         updateStatusUI();
         updateIntervalText();
 
-        // Generowanie i wyświetlanie najnowszego pomiaru z dokładnym czasem (sekundy)
+        /* Generowanie i wyświetlanie najnowszego pomiaru z dokładnym czasem (sekundy)
         long currentTime = System.currentTimeMillis();
         SimpleDateFormat formatter = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.getDefault());
         String dateStr = formatter.format(new Date(currentTime));
@@ -101,6 +101,7 @@ public class MainActivity2 extends AppCompatActivity {
 
         txtSingleDate.setText(dateStr);
         txtLatestValue.setText("Wilgotność: " + humidityValue + " %");
+        */
 
         // --- OBSŁUGA PRZYCISKÓW ---
 
@@ -223,15 +224,12 @@ public class MainActivity2 extends AppCompatActivity {
 
                 // Status podlewania
                 if (data.watering) {
-                    textViewStatus.setText("Podlewanie aktywne");
+                    textViewStatus.setText("wł");
+                    viewStatusDot.setBackgroundResource(R.drawable.dot_green);
                 } else {
-                    textViewStatus.setText("Podlewanie wyłączone");
+                    textViewStatus.setText("wył");
+                    viewStatusDot.setBackgroundResource(R.drawable.dot_red);
                 }
-
-                // Aktualizacja wyświetlanego interwału
-                txtIntervalValue.setText(
-                        data.intervalSeconds + " sekund"
-                );
             }
 
             @Override
