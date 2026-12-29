@@ -13,15 +13,22 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity3 extends AppCompatActivity {
 
     private RecyclerView recyclerView;
     private MeasurementAdapter adapter;
 
-    // Adres przykładowy – później wpiszemy właściwy adres Receivera.
-    private static final String ESP32_ADDRESS =
-            "http://192.168.4.1";
+    private MeasurementRepository repository;
+
+    // Adres przykładowy - później ustawimy rzeczywisty adres Receivera.
+    private static final String ESP32_ADDRESS = "http://192.168.4.1";
+
+    // Osobny wątek do operacji na bazie danych.
+    private final ExecutorService databaseExecutor =
+            Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,15 +40,18 @@ public class MainActivity3 extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main),
                 (v, insets) -> {
+
                     Insets systemBars = insets.getInsets(
                             WindowInsetsCompat.Type.systemBars()
                     );
+
                     v.setPadding(
                             systemBars.left,
                             systemBars.top,
                             systemBars.right,
                             systemBars.bottom
                     );
+
                     return insets;
                 }
         );
@@ -56,15 +66,39 @@ public class MainActivity3 extends AppCompatActivity {
 
         adapter = new MeasurementAdapter();
         recyclerView.setAdapter(adapter);
+
+        // Inicjalizacja lokalnej bazy danych.
+        repository = new MeasurementRepository(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        pobierzHistorie();
+
+        // Najpierw lokalna historia, potem synchronizacja.
+        pobierzHistorieLokalna();
+        synchronizujZESP32();
     }
 
-    private void pobierzHistorie() {
+    // Pobieranie historii z lokalnej bazy SQLite.
+    private void pobierzHistorieLokalna() {
+
+        databaseExecutor.execute(() -> {
+
+            List<Measurement> measurements =
+                    repository.getAllMeasurements();
+
+            runOnUiThread(() -> {
+
+                if (!isFinishing() && !isDestroyed()) {
+                    adapter.updateData(measurements);
+                }
+            });
+        });
+    }
+
+    // Pobieranie historii z ESP32 i zapisywanie jej w SQLite.
+    private void synchronizujZESP32() {
 
         Esp32Client.getHistory(
                 ESP32_ADDRESS,
@@ -72,18 +106,51 @@ public class MainActivity3 extends AppCompatActivity {
 
                     @Override
                     public void onSuccess(List<Measurement> measurements) {
-                        adapter.updateData(measurements);
+
+                        databaseExecutor.execute(() -> {
+
+                            // Zapis pobranych pomiarów.
+                            repository.saveMeasurements(measurements);
+
+                            // Odczyt aktualnej historii z bazy.
+                            List<Measurement> localMeasurements =
+                                    repository.getAllMeasurements();
+
+                            runOnUiThread(() -> {
+
+                                if (!isFinishing() && !isDestroyed()) {
+                                    adapter.updateData(localMeasurements);
+                                }
+                            });
+                        });
                     }
 
                     @Override
                     public void onError(String message) {
-                        Toast.makeText(
-                                MainActivity3.this,
-                                "Nie udało się pobrać historii: " + message,
-                                Toast.LENGTH_SHORT
-                        ).show();
+
+                        // Historia lokalna pozostaje widoczna.
+                        runOnUiThread(() -> {
+
+                            if (!isFinishing() && !isDestroyed()) {
+
+                                Toast.makeText(
+                                        MainActivity3.this,
+                                        "Nie udało się połączyć z ESP32. "
+                                                + "Wyświetlam zapisane dane.",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        });
                     }
                 }
         );
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        databaseExecutor.shutdown();
+        repository.close();
     }
 }
